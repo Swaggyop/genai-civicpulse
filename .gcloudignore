@@ -1,0 +1,6 @@
+﻿venv/
+rapids-venv/
+data/complaints_10m.csv
+**/__pycache__/
+*.pyc
+.git/

@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>CivicPulse — Vadodara Ward Risk Radar</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+  :root{
+    --bg:#0A1929;
+    --panel:#0F2438;
+    --panel-2:#13324A;
+    --line:rgba(255,255,255,0.08);
+    --text:#E8EEF2;
+    --muted:#7C93A3;
+    --alert:#E8543C;
+    --alert-soft:rgba(232,84,60,0.16);
+    --water:#2DD4BF;
+    --water-soft:rgba(45,212,191,0.14);
+    --amber:#F2B84B;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:'IBM Plex Sans',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1100px;margin:0 auto;padding:40px 28px 80px;}
+
+  /* ---------- hero ---------- */
+  .hero{position:relative;padding:36px 0 28px;border-bottom:1px solid var(--line);margin-bottom:32px;overflow:hidden;}
+  .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--water);margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+  .pulse-dot{width:7px;height:7px;border-radius:50%;background:var(--water);box-shadow:0 0 0 0 rgba(45,212,191,.6);animation:pulse 2s infinite;}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(45,212,191,.55);}70%{box-shadow:0 0 0 8px rgba(45,212,191,0);}100%{box-shadow:0 0 0 0 rgba(45,212,191,0);}}
+  h1{font-family:'Fraunces',serif;font-weight:600;font-size:44px;line-height:1.08;margin:0 0 12px;letter-spacing:-0.01em;}
+  h1 em{font-style:italic;color:var(--water);}
+  .sub{color:var(--muted);font-size:16px;line-height:1.6;max-width:640px;margin:0 0 22px;}
+  .hero-stats{display:flex;gap:0;border-top:1px solid var(--line);}
+  .hstat{flex:1;padding:16px 20px 0;border-right:1px solid var(--line);}
+  .hstat:last-child{border-right:none;}
+  .hstat .num{font-family:'IBM Plex Mono',monospace;font-size:26px;font-weight:500;color:var(--text);}
+  .hstat .lbl{font-size:12px;color:var(--muted);margin-top:4px;}
+  .hstat .num.a{color:var(--alert);}
+  .hstat .num.w{color:var(--water);}
+
+  /* ---------- section headers ---------- */
+  .section-head{display:flex;align-items:baseline;justify-content:space-between;margin:44px 0 16px;}
+  .section-head h2{font-family:'Fraunces',serif;font-size:22px;font-weight:600;margin:0;}
+  .section-head .tag{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;}
+
+  /* ---------- ward radar (svg) ---------- */
+  .radar-panel{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:20px;display:grid;grid-template-columns:1.15fr 1fr;gap:24px;}
+  @media(max-width:760px){.radar-panel{grid-template-columns:1fr;}}
+  svg text{font-family:'IBM Plex Mono',monospace;}
+
+  /* ---------- ward table ---------- */
+  table{width:100%;border-collapse:collapse;font-size:13.5px;}
+  th{text-align:left;font-family:'IBM Plex Mono',monospace;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:500;padding:8px 10px;border-bottom:1px solid var(--line);}
+  td{padding:9px 10px;border-bottom:1px solid var(--line);}
+  tr:hover td{background:rgba(255,255,255,0.02);}
+  .ward-name{font-weight:600;}
+  .risk-bar-track{background:rgba(255,255,255,0.06);height:6px;border-radius:3px;overflow:hidden;width:80px;display:inline-block;vertical-align:middle;margin-right:8px;}
+  .risk-bar-fill{height:100%;border-radius:3px;}
+  .rank{font-family:'IBM Plex Mono',monospace;color:var(--muted);width:22px;display:inline-block;}
+
+  /* ---------- benchmark ---------- */
+  .bench-panel{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:24px;}
+  .bench-bars{display:flex;align-items:flex-end;gap:36px;height:170px;margin:20px 0 8px;padding:0 10px;}
+  .bench-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;}
+  .bench-bar{width:56px;background:linear-gradient(180deg,var(--water),rgba(45,212,191,.35));border-radius:3px 3px 0 0;position:relative;}
+  .bench-val{font-family:'IBM Plex Mono',monospace;font-size:13px;margin-bottom:6px;color:var(--text);}
+  .bench-lbl{margin-top:10px;font-size:12px;color:var(--muted);text-align:center;}
+  .bench-note{color:var(--muted);font-size:13.5px;line-height:1.65;margin-top:14px;border-top:1px solid var(--line);padding-top:14px;}
+  .bench-note b{color:var(--text);}
+
+  /* ---------- gemini panel ---------- */
+  .ask-panel{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:22px 24px;}
+  .q{font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--amber);margin-bottom:12px;}
+  .q::before{content:"OFFICER ▸ ";color:var(--muted);}
+  .a{font-size:14.5px;line-height:1.7;color:var(--text);background:var(--panel-2);border-left:2px solid var(--water);padding:14px 16px;border-radius:0 4px 4px 0;}
+  .a::before{content:"GEMINI ▸ ";color:var(--water);font-family:'IBM Plex Mono',monospace;font-size:12px;display:block;margin-bottom:6px;}
+
+  /* ---------- pipeline strip ---------- */
+  .pipeline{display:flex;gap:0;background:var(--panel);border:1px solid var(--line);border-radius:4px;overflow:hidden;}
+  .pstep{flex:1;padding:16px 14px;border-right:1px solid var(--line);position:relative;}
+  .pstep:last-child{border-right:none;}
+  .pstep .n{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--water);margin-bottom:6px;}
+  .pstep .t{font-size:13px;font-weight:600;margin-bottom:4px;}
+  .pstep .d{font-size:11.5px;color:var(--muted);line-height:1.5;}
+
+  footer{margin-top:50px;padding-top:20px;border-top:1px solid var(--line);color:var(--muted);font-size:12px;font-family:'IBM Plex Mono',monospace;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hero">
+    <div class="eyebrow"><span class="pulse-dot"></span><span id="live-status">VMC · CONNECTING TO LIVE PIPELINE…</span></div>
+    <h1>Which street floods <em>first</em><br/>tells you which crew moves <em>first</em>.</h1>
+    <p class="sub">CivicPulse turns Vadodara's citizen complaint stream — potholes, drainage,
+    sewage, garbage, streetlights — into a ranked dispatch list for municipal ward engineers,
+    updated as fast as the data can be re-scored.</p>
+    <div class="hero-stats">
+      <div class="hstat"><div class="num" id="stat-complaints">—</div><div class="lbl">complaints processed (this run)</div></div>
+      <div class="hstat"><div class="num a" id="stat-wards">—</div><div class="lbl">wards ranked by risk index</div></div>
+      <div class="hstat"><div class="num w">9.7x</div><div class="lbl">GPU speedup vs CPU — measured locally on RTX 3060 (see below)</div></div>
+      <div class="hstat"><div class="num" id="stat-hotspots">—</div><div class="lbl">geographic hotspots detected</div></div>
+    </div>
+    <button id="rerun-btn" style="margin-top:18px;background:var(--water-soft);color:var(--water);border:1px solid var(--water);border-radius:4px;padding:9px 18px;font-family:'IBM Plex Mono',monospace;font-size:12px;cursor:pointer;letter-spacing:.04em;">↻ RE-RUN PIPELINE LIVE</button>
+  </div>
+
+  <div class="section-head"><h2>Ward risk radar</h2><span class="tag">avg priority × open volume × waterlogging share</span></div>
+  <div class="radar-panel">
+    <div id="radar-svg-holder"></div>
+    <div>
+      <table>
+        <thead><tr><th></th><th>Ward</th><th>Risk</th><th>Open</th><th>Waterlogging</th></tr></thead>
+        <tbody id="ward-table-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section-head"><h2>Why acceleration matters here</h2><span class="tag">measured locally on RTX 3060 · not run on this Cloud Run instance (CPU-only tier)</span></div>
+  <div class="bench-panel">
+    <div style="text-align:center;margin-bottom:6px;">
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:32px;font-weight:600;color:var(--water);">9.7x</span>
+      <span style="color:var(--muted);font-size:13px;"> faster end-to-end &nbsp;(19.79s → 2.04s, 3M rows)</span>
+    </div>
+    <div class="bench-bars" id="bench-bars"></div>
+    <div class="bench-note">
+      These are <b>real measured runtimes</b> of the identical clean → score → rank
+      pipeline on 3,000,000 complaint records, run on a personal NVIDIA RTX 3060
+      (6GB, 140W TGP) via RAPIDS cuDF (<code>cudf.pandas</code>), compared against
+      the same unmodified code on CPU (pandas) — both runs warm, so OS file caching
+      is equal on both sides.
+      <br/><br/>
+      The first version of this pipeline used Python <code>.apply()</code>/lambda
+      functions for keyword scoring and ward aggregation — those don't vectorize,
+      so cuDF fell back to slow row-by-row execution and the GPU run was actually
+      <i>slower</i> than CPU. Rewriting those two functions to use vectorized
+      <code>str.contains()</code> and boolean-column aggregation — same result,
+      GPU-native operations — is what unlocked the real <b>9.7x speedup</b> below.
+      GPU acceleration isn't automatic; it requires writing code cuDF can
+      actually parallelize.
+      <br/><br/>
+      At VMC's real scale — a live app + social-media feed + IoT drainage sensors,
+      refreshed every few minutes through a multi-year monsoon archive — this is
+      the difference between a dashboard that updates in tens of seconds versus
+      one that updates in a couple of seconds, during exactly the hours when a
+      flooding alert can't wait.
+    </div>
+  </div>
+
+  <div class="section-head"><h2>Complaint integrity check</h2><span class="tag">device reuse · duplicate text · burst timing</span></div>
+  <div class="bench-panel" style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
+    <div>
+      <div class="hero-stats" style="border-top:none;">
+        <div class="hstat" style="padding-left:0;"><div class="num a" id="int-flagged">—</div><div class="lbl">complaints flagged as gamed</div></div>
+        <div class="hstat"><div class="num" id="int-flagged-pct">—</div><div class="lbl">of this run's complaints flagged</div></div>
+        <div class="hstat"><div class="num w" id="int-total">—</div><div class="lbl">total complaints checked</div></div>
+      </div>
+      <p class="bench-note" style="margin-top:18px;border-top:none;padding-top:0;" id="int-note">
+      Run the pipeline to see live integrity results — devices filing many
+      complaints, duplicate complaint text, and tightly-spaced burst timing
+      are checked against every complaint in this run.
+      </p>
+    </div>
+    <div>
+      <table>
+        <thead><tr><th>Ward</th><th>Raw rank</th><th>Adjusted rank</th><th>Flagged</th></tr></thead>
+        <tbody id="integrity-table-body">
+          <tr><td colspan="4" style="color:var(--muted);">Waiting for pipeline run…</td></tr>
+        </tbody>
+      </table>
+      <p class="bench-note">Wards whose adjusted rank drops relative to raw
+      rank had gamed complaints inflating their priority — the crew that
+      would have gone there goes to a ward with genuine need instead.</p>
+    </div>
+  </div>
+
+  <div class="section-head"><h2>Ask the data</h2><span class="tag">gemini · grounded on ward_risk_ranking table</span></div>
+  <div class="ask-panel">
+    <div style="display:flex;gap:10px;margin-bottom:16px;">
+      <input id="ask-input" type="text" placeholder="Ask a question about this run's ward data…"
+        value="Which ward should get a drainage crew first tomorrow morning, and why?"
+        style="flex:1;background:var(--panel-2);border:1px solid var(--line);border-radius:4px;color:var(--text);padding:10px 12px;font-family:'IBM Plex Sans',sans-serif;font-size:13.5px;">
+      <button id="ask-btn" style="background:var(--water-soft);color:var(--water);border:1px solid var(--water);border-radius:4px;padding:0 18px;font-family:'IBM Plex Mono',monospace;font-size:12px;cursor:pointer;">ASK GEMINI</button>
+    </div>
+    <div class="q" id="ask-q" style="display:none;"></div>
+    <div class="a" id="ask-a">Run the pipeline above, then ask a question — this calls the live
+    <code>/ask</code> endpoint, grounded on this run's actual ward_ranking table, not a canned answer.</div>
+  </div>
+
+  <div class="section-head"><h2>Pipeline</h2><span class="tag">ingest → clean → score → cluster → store → ask</span></div>
+  <div class="pipeline">
+    <div class="pstep"><div class="n">01</div><div class="t">Cloud Storage</div><div class="d">Complaint CSV/JSON dropped by the citizen app, helpline export, and social listening feed.</div></div>
+    <div class="pstep"><div class="n">02</div><div class="t">Clean + score</div><div class="d">Dedupe, parse timestamps, keyword-match urgency, compute a 0–100 priority score per complaint.</div></div>
+    <div class="pstep"><div class="n">03</div><div class="t">Cluster</div><div class="d">KMeans groups complaints into geographic hotspots so engineers see places, not tickets.</div></div>
+    <div class="pstep"><div class="n">04</div><div class="t">BigQuery</div><div class="d">Scored complaints + ward ranking land in BigQuery — the system of record for the dashboard.</div></div>
+    <div class="pstep"><div class="n">05</div><div class="t">Gemini</div><div class="d">Ward officers ask questions in plain English; answers are grounded in the BigQuery tables.</div></div>
+  </div>
+
+  <footer>CIVICPULSE · PROTOTYPE / TEST BUILD · SYNTHETIC DATA MODELED ON REAL VMC WARD NAMES &amp; MONSOON COMPLAINT PATTERNS</footer>
+</div>
+
+<script>
+// ---------------------------------------------------------------
+// LIVE DATA WIRING — everything below fetches from this Flask
+// deployment's own API (/process, /dashboard, /integrity, /ask)
+// instead of using baked-in numbers. Only the CPU-vs-GPU benchmark
+// bars stay static, because Cloud Run's CPU tier has no GPU to
+// measure against — that number was captured locally (see note).
+// ---------------------------------------------------------------
+
+let wardData = [];
+const DEFAULT_FILE_PATH = "data/complaints_300k.csv";
+
+function setStatus(text, isError){
+  const el = document.getElementById('live-status');
+  el.textContent = text;
+  el.style.color = isError ? 'var(--alert)' : '';
+}
+
+const maxRiskOf = arr => Math.max(...arr.map(w=>w.ward_risk_index));
+const minRiskOf = arr => Math.min(...arr.map(w=>w.ward_risk_index));
+function riskColor(v, minRisk, maxRisk){
+  const t = (v-minRisk)/((maxRisk-minRisk) || 1);
+  if(t>0.66) return 'var(--alert)';
+  if(t>0.33) return 'var(--amber)';
+  return 'var(--water)';
+}
+
+function renderWardTable(data){
+  const maxRisk = maxRiskOf(data), minRisk = minRiskOf(data);
+  const tbody = document.getElementById('ward-table-body');
+  tbody.innerHTML = '';
+  data.forEach((w,i)=>{
+    const tr = document.createElement('tr');
+    const pct = Math.round((w.ward_risk_index-minRisk)/((maxRisk-minRisk)||1)*100);
+    tr.innerHTML = `
+      <td><span class="rank">${String(i+1).padStart(2,'0')}</span></td>
+      <td class="ward-name">${w.ward}</td>
+      <td><span class="risk-bar-track"><span class="risk-bar-fill" style="width:${Math.max(pct,8)}%;background:${riskColor(w.ward_risk_index,minRisk,maxRisk)}"></span></span>${w.ward_risk_index}</td>
+      <td>${(w.open_complaints||0).toLocaleString()}</td>
+      <td>${Math.round((w.waterlogging_share||0)*100)}%</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function renderRadar(data){
+  const maxRisk = maxRiskOf(data), minRisk = minRiskOf(data);
+  const W=380,H=380,cx=W/2,cy=H/2;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="380">`;
+  for(let r=1;r<=3;r++){
+    svg += `<circle cx="${cx}" cy="${cy}" r="${r*55}" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>`;
+  }
+  svg += `<text x="${cx}" y="14" text-anchor="middle" font-size="10" fill="var(--muted, #7C93A3)">HIGHEST RISK AT CENTER</text>`;
+  data.slice(0,10).forEach((w,i)=>{
+    const angle = (i/10)*2*Math.PI - Math.PI/2;
+    const t = (w.ward_risk_index-minRisk)/((maxRisk-minRisk)||1);
+    const dist = 165 - t*130 - 20;
+    const x = cx + dist*Math.cos(angle);
+    const y = cy + dist*Math.sin(angle);
+    const rad = 6 + t*10;
+    const color = i<3 ? '#E8543C' : (i<7 ? '#F2B84B' : '#2DD4BF');
+    svg += `<circle cx="${x}" cy="${y}" r="${rad}" fill="${color}" opacity="0.85"/>`;
+    svg += `<text x="${x}" y="${y - rad - 6}" text-anchor="middle" font-size="9.5" fill="#E8EEF2">${w.ward.split(' ')[0]}</text>`;
+  });
+  svg += `<circle cx="${cx}" cy="${cy}" r="3" fill="#E8543C"/>`;
+  svg += `</svg>`;
+  document.getElementById('radar-svg-holder').innerHTML = svg;
+}
+
+function renderIntegrity(data){
+  const tbody = document.getElementById('integrity-table-body');
+  tbody.innerHTML = '';
+  if(!data || !data.length){
+    tbody.innerHTML = '<tr><td colspan="4" style="color:var(--muted);">No integrity data yet.</td></tr>';
+    return;
+  }
+  data.forEach(r=>{
+    const shifted = r.rank_shift && r.rank_shift !== 0;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="ward-name">${r.ward}</td>
+      <td>#${Math.round(r.rank_raw)}</td>
+      <td style="${shifted ? 'color:var(--water);font-weight:600;' : ''}">#${Math.round(r.rank_adjusted)}</td>
+      <td>${Math.round(r.flagged_count)}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+async function runIntegrityCheck(){
+  try{
+    const res = await fetch('/integrity');
+    if(!res.ok){ return; }
+    const json = await res.json();
+    document.getElementById('int-flagged').textContent = json.flagged_complaints.toLocaleString();
+    document.getElementById('int-flagged-pct').textContent = json.flagged_pct + '%';
+    document.getElementById('int-total').textContent = json.total_complaints.toLocaleString();
+    document.getElementById('int-note').innerHTML =
+      `<b>${json.flagged_complaints.toLocaleString()}</b> of <b>${json.total_complaints.toLocaleString()}</b> complaints
+       in this run (${json.flagged_pct}%) were flagged by 2-of-3 device reuse,
+       duplicate text, or burst-timing signals — the same live check used to
+       protect the dispatch queue from being gamed.`;
+    renderIntegrity(json.ward_integrity_report);
+  }catch(e){
+    console.error('integrity check failed', e);
+  }
+}
+
+async function loadLiveData(filePath){
+  setStatus('VMC · RUNNING LIVE PIPELINE…');
+  document.getElementById('rerun-btn').disabled = true;
+  try{
+    const procRes = await fetch('/process', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({file_path: filePath || DEFAULT_FILE_PATH})
+    });
+    const procJson = await procRes.json();
+    if(!procRes.ok){
+      setStatus('VMC · PIPELINE ERROR — ' + (procJson.error || procRes.status), true);
+      return;
+    }
+
+    const dashRes = await fetch('/dashboard');
+    const dashJson = await dashRes.json();
+    wardData = dashJson.ward_ranking;
+
+    document.getElementById('stat-complaints').textContent =
+      (procJson.pipeline_timings && procJson.pipeline_timings.rows
+        ? procJson.pipeline_timings.rows.toLocaleString() : '—');
+    document.getElementById('stat-wards').textContent = wardData.length;
+    document.getElementById('stat-hotspots').textContent =
+      (dashJson.hotspots ? dashJson.hotspots.length : '—');
+
+    renderWardTable(wardData);
+    renderRadar(wardData);
+    await runIntegrityCheck();
+
+    setStatus('VMC · LIVE — LAST RUN JUST NOW');
+  }catch(e){
+    console.error(e);
+    setStatus('VMC · COULD NOT REACH PIPELINE API', true);
+  }finally{
+    document.getElementById('rerun-btn').disabled = false;
+  }
+}
+
+document.getElementById('rerun-btn').addEventListener('click', ()=>loadLiveData());
+
+document.getElementById('ask-btn').addEventListener('click', async ()=>{
+  const question = document.getElementById('ask-input').value.trim();
+  if(!question) return;
+  const qEl = document.getElementById('ask-q');
+  const aEl = document.getElementById('ask-a');
+  qEl.style.display = 'block';
+  qEl.textContent = question;
+  aEl.textContent = 'Asking Gemini…';
+  try{
+    const res = await fetch('/ask', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({question})
+    });
+    const json = await res.json();
+    aEl.textContent = res.ok ? json.answer : ('Error: ' + (json.error || res.status));
+  }catch(e){
+    aEl.textContent = 'Could not reach /ask endpoint.';
+  }
+});
+
+// kick off the first live run as soon as the page loads
+loadLiveData();
+
+// benchmark bars — real measured CPU vs GPU numbers (3M rows, both warm),
+// captured locally on RTX 3060 via WSL/RAPIDS — NOT run on this Cloud
+// Run instance, which has no GPU attached on the free/CPU tier.
+const bench = [
+  {label:"Load", cpu:10.57, gpu:0.42},
+  {label:"Clean", cpu:2.85, gpu:0.26},
+  {label:"Score", cpu:4.19, gpu:1.23},
+  {label:"Aggregate", cpu:2.18, gpu:0.13},
+];
+const maxVal = Math.max(...bench.map(b=>b.cpu));
+const benchHolder = document.getElementById('bench-bars');
+bench.forEach(b=>{
+  const cpuH = Math.round((b.cpu/maxVal)*140)+8;
+  const gpuH = Math.round((b.gpu/maxVal)*140)+8;
+  const col = document.createElement('div');
+  col.className='bench-col';
+  col.innerHTML = `
+    <div style="display:flex;align-items:flex-end;gap:8px;height:150px;">
+      <div style="display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;">
+        <div class="bench-val">${b.cpu}s</div>
+        <div class="bench-bar" style="width:34px;height:${cpuH}px;background:linear-gradient(180deg,#E8543C,rgba(232,84,60,.3));"></div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;">
+        <div class="bench-val">${b.gpu}s</div>
+        <div class="bench-bar" style="width:34px;height:${gpuH}px;"></div>
+      </div>
+    </div>
+    <div class="bench-lbl">${b.label}</div>`;
+  benchHolder.appendChild(col);
+});
+const legend = document.createElement('div');
+legend.style.cssText = 'display:flex;gap:20px;justify-content:center;margin-top:4px;font-size:11px;color:var(--muted);font-family:"IBM Plex Mono",monospace;';
+legend.innerHTML = `<span><span style="display:inline-block;width:9px;height:9px;background:#E8543C;border-radius:2px;margin-right:5px;"></span>CPU (pandas)</span><span><span style="display:inline-block;width:9px;height:9px;background:#2DD4BF;border-radius:2px;margin-right:5px;"></span>GPU (cudf.pandas)</span>`;
+benchHolder.after(legend);
+</script>
+</body>
+</html>
